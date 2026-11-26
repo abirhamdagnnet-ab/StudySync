@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search, UserCheck, UserRoundX } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Input, Modal, Skeleton, Table } from "../../components/ui/index.js";
 import { createUser, listUsers, updateUserStatus } from "../../api/admin.api.js";
@@ -11,37 +11,50 @@ function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, total_pages: 1 });
   const [addOpen, setAddOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [newUser, setNewUser] = useState({ email: "", password: "", role: "teacher" });
   const [formError, setFormError] = useState("");
 
-  const refreshUsers = async () => {
-    setLoading(true);
-    try {
-      setUsers(await listUsers());
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    let mounted = true;
-    listUsers()
-      .then((data) => { if (mounted) setUsers(data); })
-      .finally(() => { if (mounted) setLoading(false); });
-    return () => { mounted = false; };
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
+  const applyUserPage = useCallback((result) => {
+    setUsers(result.users);
+    setPagination(result.pagination);
   }, []);
 
-  const filteredUsers = useMemo(() => users.filter((user) => {
-    const matchesSearch = `${user.email} ${user.role}`.toLowerCase().includes(search.trim().toLowerCase());
-    return matchesSearch && (roleFilter === "all" || user.role === roleFilter);
-  }), [users, search, roleFilter]);
-  const pageCount = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
-  const visibleUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+  const loadUsers = useCallback(async () => {
+    const result = await listUsers({ page, limit: pageSize, search: debouncedSearch, role: roleFilter });
+    applyUserPage(result);
+    if (page > result.pagination.total_pages) setPage(result.pagination.total_pages);
+  }, [page, debouncedSearch, roleFilter, applyUserPage]);
+
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    listUsers({ page, limit: pageSize, search: debouncedSearch, role: roleFilter })
+      .then((result) => {
+        if (!current) return;
+        applyUserPage(result);
+        if (page > result.pagination.total_pages) setPage(result.pagination.total_pages);
+      })
+      .catch(() => {
+        if (current) {
+          setUsers([]);
+          setPagination({ total: 0, total_pages: 1 });
+        }
+      })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [page, debouncedSearch, roleFilter, applyUserPage]);
 
   const submitNewUser = async (event) => {
     event.preventDefault();
@@ -59,7 +72,7 @@ function AdminUsersPage() {
       });
       setAddOpen(false);
       setNewUser({ email: "", password: "", role: "teacher" });
-      await refreshUsers();
+      await loadUsers();
     } catch {
       // notifyPromise displays the backend error.
     } finally {
@@ -77,7 +90,7 @@ function AdminUsersPage() {
         error: (error) => backendMessage(error, "Could not update user status"),
       });
       setStatusTarget(null);
-      await refreshUsers();
+      await loadUsers();
     } catch {
       // notifyPromise displays the backend error.
     } finally {
@@ -106,12 +119,12 @@ function AdminUsersPage() {
           <select aria-label="Filter by role" value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setPage(1); }} className="min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">
             <option value="all">All roles</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="admin">Admins</option>
           </select>
-          <span className="text-xs font-medium text-slate-500">{filteredUsers.length} users</span>
+          <span className="text-xs font-medium text-slate-500">{pagination.total} users</span>
         </div>
-        {loading ? <TableSkeleton /> : <Table columns={columns} data={visibleUsers} emptyTitle="No users match" emptyDescription="Try another search or role filter." />}
-        {!loading && filteredUsers.length > 0 && <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
-          <p className="text-xs text-slate-500">Page {page} of {pageCount}</p>
-          <div className="flex gap-2"><Button variant="secondary" className="min-h-9 px-3" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft size={15} /> Previous</Button><Button variant="secondary" className="min-h-9 px-3" disabled={page >= pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>Next <ChevronRight size={15} /></Button></div>
+        {loading ? <TableSkeleton /> : <Table columns={columns} data={users} emptyTitle="No users match" emptyDescription="Try another search or role filter." />}
+        {!loading && pagination.total > 0 && <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
+          <p className="text-xs text-slate-500">Page {page} of {pagination.total_pages}</p>
+          <div className="flex gap-2"><Button variant="secondary" className="min-h-9 px-3" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}><ChevronLeft size={15} /> Previous</Button><Button variant="secondary" className="min-h-9 px-3" disabled={page >= pagination.total_pages} onClick={() => setPage((value) => Math.min(pagination.total_pages, value + 1))}>Next <ChevronRight size={15} /></Button></div>
         </div>}
       </Card>
 

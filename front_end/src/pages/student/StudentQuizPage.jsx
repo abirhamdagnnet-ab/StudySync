@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, Skeleton } from "../../components/ui/index.js";
 import { listSubjects, listTopics, listTopicQuestions } from "../../api/catalog.api.js";
 import { finishSession, getNextQuestion, startSession, submitAnswer } from "../../api/quiz.api.js";
-import { notifyError, notifySuccess } from "../../utils/toast.js";
 
 const difficultyLabels = { 1: "Easy", 2: "Medium", 3: "Hard" };
 const difficultyTones = { 1: "green", 2: "amber", 3: "rose" };
@@ -27,6 +26,7 @@ function StudentQuizPage() {
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [summary, setSummary] = useState(null);
   const [exhausted, setExhausted] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [searchParams] = useSearchParams();
   const autoStartedTopic = useRef(null);
 
@@ -55,6 +55,7 @@ function StudentQuizPage() {
 
   const beginQuiz = useCallback(async (selectedTopicId) => {
     if (!selectedTopicId) return;
+    setActionError("");
     setTopicId(String(selectedTopicId));
     setSubjectId(String(topics.find((topic) => String(topic.id) === String(selectedTopicId))?.subject_id ?? ""));
     setStarting(true);
@@ -78,8 +79,8 @@ function StudentQuizPage() {
       }
       // Switch to the quiz view only after its first question (or summary) is ready.
       setSession(newSession);
-    } catch {
-      // The API interceptor displays backend errors.
+    } catch (error) {
+      setActionError(getQuizErrorMessage(error));
     } finally {
       setStarting(false);
     }
@@ -96,6 +97,7 @@ function StudentQuizPage() {
   }, [loadingCatalog, requestedTopicId, topics, beginQuiz]);
 
   const completeSession = async (isExhausted = false) => {
+    setActionError("");
     const result = await finishSession(session.id);
     setSummary(result);
     setExhausted(isExhausted);
@@ -105,25 +107,21 @@ function StudentQuizPage() {
 
   const startQuiz = async (event) => {
     event.preventDefault();
-    if (!topicId) {
-      notifyError("Choose a subject and topic to start.");
-      return;
-    }
+    if (!topicId) return;
 
     await beginQuiz(topicId);
   };
 
   const answerQuestion = async () => {
     if (selectedOption === null || !question || !session) return;
+    setActionError("");
     setSubmitting(true);
     try {
       const result = await submitAnswer(session.id, question.id, question.options[selectedOption]);
       setFeedback(result);
       setAnsweredCount((count) => count + 1);
-      if (result.is_correct) notifySuccess("Correct answer!");
-      else notifyError("Not quite. Review the explanation and keep going.");
-    } catch {
-      // The API interceptor displays backend errors.
+    } catch (error) {
+      setActionError(getQuizErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -131,6 +129,7 @@ function StudentQuizPage() {
 
   const nextQuestion = async () => {
     if (!session) return;
+    setActionError("");
     setLoadingNext(true);
     try {
       const next = await getNextQuestion(session.id);
@@ -141,8 +140,8 @@ function StudentQuizPage() {
         setSelectedOption(null);
         setFeedback(null);
       }
-    } catch {
-      // The API interceptor displays backend errors.
+    } catch (error) {
+      setActionError(getQuizErrorMessage(error));
     } finally {
       setLoadingNext(false);
     }
@@ -164,6 +163,7 @@ function StudentQuizPage() {
     return (
       <div className="mx-auto max-w-3xl">
         <div className="mb-6"><p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Practice session</p><h2 className="mt-2 text-2xl font-extrabold text-slate-950">Choose what to practice</h2><p className="mt-2 text-sm text-slate-500">Your session starts at medium difficulty and adapts as you answer.</p></div>
+        <QuizActionError message={actionError} />
         {subjects.length === 0 ? <Card><EmptyState icon={<BookOpen size={22} />} title="No subjects available" description="Ask your teacher to add learning content before starting a quiz." /></Card> : (
           <Card className="p-5 sm:p-7"><form onSubmit={startQuiz} className="space-y-5">
             <label className="block text-sm font-semibold text-slate-700">Subject<select required value={subjectId} onChange={(event) => { setSubjectId(event.target.value); setTopicId(""); }} className="mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"><option value="">Choose a subject</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
@@ -185,6 +185,7 @@ function StudentQuizPage() {
     const finalDifficulty = Number(summary.session.current_difficulty);
     return (
       <div className="mx-auto max-w-2xl">
+        <QuizActionError message={actionError} />
         <Card className="overflow-hidden">
           <div className="bg-indigo-700 px-6 py-8 text-white sm:px-8"><span className="text-xs font-bold uppercase tracking-widest text-indigo-200">Session complete</span><h2 className="mt-2 text-2xl font-extrabold">{exhausted ? "No more questions" : "Quiz summary"}</h2><p className="mt-2 text-sm leading-6 text-indigo-100">{exhausted ? "You reached the end of the available questions for this topic." : "Here’s how you did in this session."}</p></div>
           <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-7"><SummaryStat label="Score" value={`${correct} / ${total}`} /><SummaryStat label="Accuracy" value={`${accuracy}%`} /><SummaryStat label="Difficulty" value={`${difficultyLabels[initialDifficulty]} → ${difficultyLabels[finalDifficulty]}`} /></div>
@@ -199,6 +200,7 @@ function StudentQuizPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-5 flex items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Quiz in progress</p><h2 className="mt-1 text-lg font-bold text-slate-900">{topics.find((topic) => String(topic.id) === String(topicId))?.name ?? "Topic practice"}</h2></div><Badge tone={difficultyTones[difficulty] ?? "slate"}>{difficultyLabels[difficulty] ?? "Practice"}</Badge></div>
+      <QuizActionError message={actionError} />
       <div className="mb-5"><div className="mb-2 flex justify-between text-xs font-medium text-slate-500"><span>Question {answeredCount + 1}{totalQuestions ? ` of ${totalQuestions}` : ""}</span><span>{Math.round(progressPercent)}%</span></div><div className="h-2.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-indigo-600 transition-[width] duration-300" style={{ width: `${progressPercent}%` }} /></div></div>
 
       <Card className="p-5 sm:p-8">
@@ -226,6 +228,14 @@ function StudentQuizPage() {
 
 function SummaryStat({ label, value }) {
   return <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">{label}</p><p className="mt-2 text-xl font-extrabold text-slate-900">{value}</p></div>;
+}
+
+function QuizActionError({ message }) {
+  return message ? <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{message}</p> : null;
+}
+
+function getQuizErrorMessage(error) {
+  return error.response?.data?.message || "The quiz request failed. Please try again.";
 }
 
 function SetupSkeleton() {

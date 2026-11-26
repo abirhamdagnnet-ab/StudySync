@@ -20,7 +20,7 @@ const createUser = async ({ email, password, role }) => {
   }
 };
 
-const listUsers = () => userModel.listUsers();
+const listUsers = (options) => userModel.listUsers(options);
 const getDashboardStats = () => adminDashboardModel.getStats();
 
 const updateStatus = async (id, isActive) => {

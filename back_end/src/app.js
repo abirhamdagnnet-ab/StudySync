@@ -9,10 +9,11 @@ import errorHandler from "./middleware/errorHandler.js";
 import notFound from "./middleware/notFound.js";
 
 const app = express();
+const allowedOrigins = new Set([env.CORS_ORIGIN, ...(env.CORS_ORIGINS ?? [])]);
 
 app.use(helmet());
 app.use(cors({
-  origin: (origin, callback) => callback(null, !origin || origin === env.CORS_ORIGIN),
+  origin: (origin, callback) => callback(null, !origin || allowedOrigins.has(origin)),
   credentials: false,
 }));
 app.use(express.json({ limit: "32kb" }));

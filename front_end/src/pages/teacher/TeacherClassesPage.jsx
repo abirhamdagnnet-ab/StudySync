@@ -18,17 +18,14 @@ function TeacherClassesPage() {
   const [studentEmail, setStudentEmail] = useState("");
   const [classError, setClassError] = useState("");
   const [studentError, setStudentError] = useState("");
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const [classRows, subjectRows] = await Promise.all([listClasses(), listSubjects()]);
-      const classesWithStudents = await Promise.all(classRows.map(async (classroom) => ({
-        ...classroom,
-        students: await listClassStudents(classroom.id),
-      })));
-      setClasses(classesWithStudents);
+      setClasses(classRows);
       setSubjects(subjectRows);
     } catch {
       setClasses([]);
@@ -43,6 +40,21 @@ function TeacherClassesPage() {
     setClassForm({ name: "", subject_id: subjects[0] ? String(subjects[0].id) : "" });
     setClassError("");
     setCreateOpen(true);
+  };
+
+  const openManageClass = async (classroom) => {
+    setManageClass({ ...classroom, students: [] });
+    setStudentEmail("");
+    setStudentError("");
+    setLoadingStudents(true);
+    try {
+      const students = await listClassStudents(classroom.id);
+      setManageClass((current) => current?.id === classroom.id ? { ...current, students } : current);
+    } catch (error) {
+      setStudentError(error.response?.data?.message || "Could not load this class roster.");
+    } finally {
+      setLoadingStudents(false);
+    }
   };
 
   const submitClass = async (event) => {
@@ -83,6 +95,8 @@ function TeacherClassesPage() {
       });
       setStudentEmail("");
       await loadData();
+      const students = await listClassStudents(manageClass.id);
+      setManageClass((current) => current?.id === manageClass.id ? { ...current, students } : current);
     } catch {
       // notifyPromise displays the backend error.
     } finally {
@@ -101,6 +115,8 @@ function TeacherClassesPage() {
       });
       setRemoveTarget(null);
       await loadData();
+      const students = await listClassStudents(manageClass.id);
+      setManageClass((current) => current?.id === manageClass.id ? { ...current, students } : current);
     } catch {
       // notifyPromise displays the backend error.
     } finally {
@@ -108,7 +124,8 @@ function TeacherClassesPage() {
     }
   };
 
-  const selectedClass = classes.find((classroom) => String(classroom.id) === String(manageClass?.id)) ?? manageClass;
+  const classSummary = classes.find((classroom) => String(classroom.id) === String(manageClass?.id));
+  const selectedClass = manageClass ? { ...classSummary, ...manageClass } : null;
 
   return (
     <div>
@@ -116,8 +133,8 @@ function TeacherClassesPage() {
       {loading ? <ClassSkeleton /> : classes.length ? <div className="grid gap-4 xl:grid-cols-2">{classes.map((classroom) => {
         const subject = subjects.find((item) => String(item.id) === String(classroom.subject_id));
         return <Card key={classroom.id} className="p-5 transition hover:shadow-md">
-          <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><BookOpen size={19} /></span><div className="min-w-0"><h3 className="truncate font-bold text-slate-900">{classroom.name}</h3><p className="mt-1 text-sm text-slate-500">{subject?.name ?? "Subject"}</p></div></div><Badge tone="slate">{classroom.students.length} students</Badge></div>
-          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><div className="flex items-center gap-2 text-xs text-slate-500"><Users size={15} /> Student roster</div><Button variant="secondary" className="min-h-9 px-3 text-xs" onClick={() => { setManageClass(classroom); setStudentEmail(""); setStudentError(""); }}>Manage students</Button></div>
+          <div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700"><BookOpen size={19} /></span><div className="min-w-0"><h3 className="truncate font-bold text-slate-900">{classroom.name}</h3><p className="mt-1 text-sm text-slate-500">{subject?.name ?? "Subject"}</p></div></div><Badge tone="slate">{classroom.student_count} students</Badge></div>
+          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><div className="flex items-center gap-2 text-xs text-slate-500"><Users size={15} /> Student roster</div><Button variant="secondary" className="min-h-9 px-3 text-xs" onClick={() => openManageClass(classroom)}>Manage students</Button></div>
         </Card>;
       })}</div> : <Card><EmptyState icon={<BookOpen size={22} />} title="No classes yet" description="Create a class for a subject, then invite students by email." action={<Button onClick={openCreate} disabled={!subjects.length}><Plus size={16} /> Create your first class</Button>} /></Card>}
 
@@ -127,7 +144,7 @@ function TeacherClassesPage() {
 
       <Modal open={Boolean(manageClass)} onClose={() => !submitting && setManageClass(null)} title={`Students · ${selectedClass?.name ?? "Class"}`} className="max-h-[90vh] overflow-y-auto">
         <form onSubmit={submitStudent} className="flex flex-col gap-2 sm:flex-row sm:items-end"><Input className="flex-1" label="Add student by email" type="email" required placeholder="student@example.com" value={studentEmail} error={studentError} onChange={(event) => { setStudentEmail(event.target.value); setStudentError(""); }} /><Button type="submit" loading={submitting}><UserPlus size={16} /> Add student</Button></form>
-        <div className="mt-6"><h3 className="mb-3 text-sm font-bold text-slate-800">Enrolled students</h3>{selectedClass?.students?.length ? <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{selectedClass.students.map((student) => <li key={student.id} className="flex items-center justify-between gap-3 px-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{student.email}</p><p className="mt-0.5 text-xs text-slate-500">{student.is_active ? "Active account" : "Inactive account"}</p></div><button type="button" onClick={() => setRemoveTarget(student)} aria-label={`Remove ${student.email}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><UserRoundX size={17} /></button></li>)}</ul> : <EmptyState icon={<Users size={21} />} title="No students enrolled" description="Add a student using their account email." />}</div>
+        <div className="mt-6"><h3 className="mb-3 text-sm font-bold text-slate-800">Enrolled students</h3>{loadingStudents ? <Skeleton className="h-24 w-full" /> : studentError ? <p role="alert" className="text-sm text-rose-600">{studentError}</p> : selectedClass?.students?.length ? <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">{selectedClass.students.map((student) => <li key={student.id} className="flex items-center justify-between gap-3 px-3 py-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{student.email}</p><p className="mt-0.5 text-xs text-slate-500">{student.is_active ? "Active account" : "Inactive account"}</p></div><button type="button" onClick={() => setRemoveTarget(student)} aria-label={`Remove ${student.email}`} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><UserRoundX size={17} /></button></li>)}</ul> : <EmptyState icon={<Users size={21} />} title="No students enrolled" description="Add a student using their account email." />}</div>
       </Modal>
 
       <Modal open={Boolean(removeTarget)} onClose={() => !submitting && setRemoveTarget(null)} title="Remove student?">

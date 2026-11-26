@@ -18,7 +18,7 @@ Copy-Item .env.example .env
 npm install
 ```
 
-Edit `.env` and set `DATABASE_URL` to a PostgreSQL database that already exists, plus a private `JWT_SECRET` of at least 32 characters. Set `CORS_ORIGIN` to the exact origin of the frontend, including scheme and port, for example `http://localhost:5173`. Do not use `*`.
+Edit `.env` and set `DATABASE_URL` to a PostgreSQL database that already exists, plus a private `JWT_SECRET` of at least 32 characters. Set `CORS_ORIGIN` to the primary exact frontend origin, including scheme and port, for example `http://localhost:5173`. Add additional exact origins in the optional comma-separated `CORS_ORIGINS`. Do not use `*`.
 
 For the student assistant, set `GEMINI_API_KEY` in `.env`; `GEMINI_MODEL` defaults to `gemini-2.5-flash`. For the first administrator, set both `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`. Never place provider secrets in frontend code.
 
@@ -54,10 +54,14 @@ The default API address is `http://localhost:3000/api`. `GET /api/health` checks
 |---|---:|---|---|
 | `NODE_ENV` | No | `development` | Runtime mode |
 | `PORT` | No | `3000` | HTTP port |
+| `DB_POOL_MAX` | No | `10` | Maximum concurrent PostgreSQL connections in this API process |
+| `DB_POOL_IDLE_TIMEOUT_MS` | No | `30000` | How long an idle database connection stays open |
+| `DB_POOL_CONNECTION_TIMEOUT_MS` | No | `5000` | Maximum wait to acquire or establish a database connection |
 | `DATABASE_URL` | Yes | None | PostgreSQL connection URL |
 | `JWT_SECRET` | Yes | None | JWT signing and verification secret, minimum 32 characters |
 | `JWT_EXPIRES_IN` | No | `1h` | JWT lifetime, in jsonwebtoken duration format |
 | `CORS_ORIGIN` | No | `http://localhost:5173` | Exact allowed frontend origin; no wildcard support |
+| `CORS_ORIGINS` | No | None | Additional exact frontend origins, comma-separated |
 | `GEMINI_API_KEY` | No | Unconfigured | Google Gemini API key used by the server-side student assistant |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model name |
 | `AI_TIMEOUT_MS` | No | `30000` | AI request timeout; accepted range 1000-120000 ms |
@@ -76,7 +80,7 @@ The default API address is `http://localhost:3000/api`. `GET /api/health` checks
 - Student question reads do not select `correct_answer`. Inactive questions are hidden from ordinary question reads.
 - JSON request bodies are limited to 32 KiB. Assistant attachments are limited to one 10 MiB PDF, DOCX, or TXT file; stored files are outside public assets and only readable text is sent to the AI provider.
 - Password hashes are never returned by API response queries. The Gemini API key remains server-side.
-- CORS allows only the exact configured `CORS_ORIGIN`.
+- CORS allows only the exact origins configured in `CORS_ORIGIN` and `CORS_ORIGINS`.
 
 ### Route Access
 

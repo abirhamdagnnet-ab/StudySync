@@ -6,9 +6,9 @@ const createUser = asyncHandler(async (request, response) => {
   response.status(201).json({ success: true, data: { user } });
 });
 
-const listUsers = asyncHandler(async (_request, response) => {
-  const users = await adminService.listUsers();
-  response.status(200).json({ success: true, data: { users } });
+const listUsers = asyncHandler(async (request, response) => {
+  const result = await adminService.listUsers(request.query);
+  response.status(200).json({ success: true, data: result });
 });
 
 const getDashboardStats = asyncHandler(async (_request, response) => {

@@ -6,6 +6,9 @@ dotenv.config();
 const schema = Joi.object({
   NODE_ENV: Joi.string().valid("development", "test", "production").default("development"),
   PORT: Joi.number().port().default(3000),
+  DB_POOL_MAX: Joi.number().integer().min(1).max(50).default(10),
+  DB_POOL_IDLE_TIMEOUT_MS: Joi.number().integer().min(1000).default(30000),
+  DB_POOL_CONNECTION_TIMEOUT_MS: Joi.number().integer().min(500).default(5000),
   DATABASE_URL: Joi.string().uri({ scheme: ["postgres", "postgresql"] }).required(),
   JWT_SECRET: Joi.string().min(32).required(),
   JWT_EXPIRES_IN: Joi.string().default("1h"),
@@ -18,6 +21,20 @@ const schema = Joi.object({
       return origin;
     })
     .default("http://localhost:5173"),
+  CORS_ORIGINS: Joi.string()
+    .custom((origins, helpers) => {
+      const parsedOrigins = [...new Set(origins.split(",").map((origin) => origin.trim()))];
+      const valid = parsedOrigins.every((origin) => {
+        try {
+          const url = new URL(origin);
+          return ["http:", "https:"].includes(url.protocol) && url.origin === origin;
+        } catch {
+          return false;
+        }
+      });
+      return valid ? parsedOrigins : helpers.error("string.uri");
+    })
+    .optional(),
   INITIAL_ADMIN_EMAIL: Joi.string().trim().lowercase().email().optional(),
   INITIAL_ADMIN_PASSWORD: Joi.string().min(8).optional(),
   GEMINI_API_KEY: Joi.string().min(1).optional(),

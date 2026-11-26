@@ -1,4 +1,4 @@
-import { createContext, useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useLayoutEffect, useState } from "react";
 
 const ThemeContext = createContext(null);
 const THEME_STORAGE_KEY = "studysync-theme";
@@ -12,7 +12,7 @@ function getInitialTheme() {
 function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(getInitialTheme);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
     document.documentElement.style.colorScheme = theme;
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);

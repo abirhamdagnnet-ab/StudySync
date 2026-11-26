@@ -1,5 +1,6 @@
 import { ArrowLeft, BookOpenCheck, Check, Sparkles, User } from "lucide-react";
 import { Link } from "react-router-dom";
+import BrandWordmark from "../components/BrandWordmark.jsx";
 
 function AuthSplitLayout({ children, eyebrow, title, description, mode = "login" }) {
   return (
@@ -9,7 +10,7 @@ function AuthSplitLayout({ children, eyebrow, title, description, mode = "login"
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
           <Link to="/" className="mb-8 flex w-fit items-center gap-3">
             <img src="/studysync-logo.png" alt="" className="size-10 rounded-xl object-cover" />
-            <span className="font-extrabold tracking-tight text-slate-950">StudySync</span>
+            <BrandWordmark />
           </Link>
           <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">{eyebrow}</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">{title}</h1>

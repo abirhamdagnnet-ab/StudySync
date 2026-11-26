@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import BrandWordmark from "../../components/BrandWordmark.jsx";
 import { Card } from "../../components/ui/index.js";
 import { getPublicStats } from "../../api/public.api.js";
 import adminImage from "../../assetes/admin.jpg";
@@ -221,7 +222,7 @@ function Home() {
 
       <footer className="border-t border-slate-200 bg-slate-100 px-5 py-7 md:px-8">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <Link to="/" className="inline-flex items-center gap-2.5"><img src={`${import.meta.env.BASE_URL}studysync-logo.png`} alt="" className="size-8 rounded-lg object-cover" /><span className="text-sm font-extrabold text-slate-900">StudySync</span></Link>
+          <Link to="/" className="inline-flex items-center gap-2.5"><img src={`${import.meta.env.BASE_URL}studysync-logo.png`} alt="" className="size-8 rounded-lg object-cover" /><BrandWordmark className="text-sm" /></Link>
           <p className="text-xs text-slate-500">Adaptive preparation for confident learners.</p>
           <div className="flex gap-5 text-xs font-semibold text-slate-500"><Link to="/login" className="hover:text-indigo-700">Login</Link><Link to="/register" className="hover:text-indigo-700">Get Started</Link></div>
         </div>

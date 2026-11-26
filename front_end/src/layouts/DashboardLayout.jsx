@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "../components/ui/index.js";
+import BrandWordmark from "../components/BrandWordmark.jsx";
 import useAuth from "../hooks/useAuth.js";
 import { notifySuccess } from "../utils/toast.js";
 import ThemeToggle from "../components/ui/ThemeToggle.jsx";
@@ -84,18 +85,18 @@ function DashboardLayout() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {mobileOpen && <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-30 bg-slate-950/30 lg:hidden" />}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-[width,transform] duration-200 ${sidebarWidth} ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-        <div className={`flex h-[72px] shrink-0 items-center border-b border-slate-100 ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-indigo-700 bg-indigo-600 transition-[width,transform] duration-200 ${sidebarWidth} ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+        <div className={`flex h-[72px] shrink-0 items-center border-b border-white/15 ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
           <NavLink to={`/${user?.role}`} onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-3">
             <img src="/studysync-logo.png" alt="" className="size-9 shrink-0 rounded-xl object-cover" />
-            {!collapsed && <span className="truncate text-base font-extrabold tracking-tight text-slate-900">StudySync</span>}
+            {!collapsed && <BrandWordmark variant="inverse" className="truncate text-base" />}
           </NavLink>
-          <button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden" aria-label="Close menu"><X size={19} /></button>
+          <button type="button" onClick={() => setMobileOpen(false)} className="rounded-lg p-2 text-white/80 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close menu"><X size={19} /></button>
         </div>
 
         <div className={`flex items-center justify-between pt-6 ${collapsed ? "px-2" : "px-5"}`}>
-          {!collapsed && <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">{user?.role} workspace</p>}
-          <button type="button" onClick={() => setCollapsed((value) => !value)} className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:inline-flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          {!collapsed && <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-100/75">{user?.role} workspace</p>}
+          <button type="button" onClick={() => setCollapsed((value) => !value)} className="hidden rounded-lg p-1.5 text-indigo-100/75 hover:bg-white/10 hover:text-white lg:inline-flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
           </button>
         </div>
@@ -108,7 +109,7 @@ function DashboardLayout() {
               end={end}
               title={collapsed ? label : undefined}
               onClick={() => setMobileOpen(false)}
-              className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${collapsed ? "justify-center px-0" : ""} ${isActive ? "bg-indigo-50 text-indigo-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"}`}
+              className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition ${collapsed ? "justify-center px-0" : ""} ${isActive ? "bg-white/20 text-white" : "text-indigo-100 hover:bg-white/10 hover:text-white"}`}
             >
               <Icon size={18} className="shrink-0" />
               {!collapsed && <span className="truncate">{label}</span>}
@@ -116,9 +117,8 @@ function DashboardLayout() {
           ))}
         </nav>
 
-        {!collapsed && <div className="border-t border-slate-100 p-4">
-          <div className="rounded-xl bg-indigo-50/80 p-4"><span className="text-xs font-bold text-indigo-800">Keep learning</span><p className="mt-1 text-xs leading-5 text-slate-600">Small daily steps make a lasting difference.</p></div>
-          <button type="button" onClick={handleLogout} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-rose-50 hover:text-rose-700"><LogOut size={17} /> Log out</button>
+        {!collapsed && <div className="border-t border-white/15 p-4">
+          <button type="button" onClick={handleLogout} className="mt-3 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-indigo-100 transition hover:bg-white/10 hover:text-white"><LogOut size={17} /> Log out</button>
         </div>}
       </aside>
 

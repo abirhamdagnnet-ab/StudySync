@@ -38,7 +38,7 @@ npm install
 npm run dev
 ```
 
-The Vite server is available at `http://localhost:5173`. The default `VITE_API_URL` is `http://localhost:3000/api`; change it in `front_end/.env` if the API runs elsewhere. Configure `GEMINI_API_KEY` in `back_end/.env`; the key stays on the server and is never sent to the browser.
+The Vite server is available at `http://localhost:5173`. During development, the frontend connects to the API on port `3000` using the same hostname as the page; set `VITE_API_URL` in `front_end/.env` only when you need a fixed API URL. Configure `GEMINI_API_KEY` in `back_end/.env`; the key stays on the server and is never sent to the browser.
 
 ### 3. Build for production
 

@@ -38,11 +38,42 @@ const createManagedUser = async ({ email, passwordHash, role }) => {
   return rows[0];
 };
 
-const listUsers = async () => {
-  const { rows } = await pool.query(
-    `SELECT ${publicColumns} FROM users ORDER BY id`,
-  );
-  return rows;
+const listUsers = async ({ page, limit, search, role }) => {
+  const filters = [];
+  const values = [];
+
+  if (role !== "all") {
+    values.push(role);
+    filters.push(`role = $${values.length}`);
+  }
+  if (search) {
+    values.push(`%${search}%`);
+    filters.push(`(email ILIKE $${values.length} OR role ILIKE $${values.length})`);
+  }
+
+  const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+  const limitPosition = values.length + 1;
+  const offsetPosition = values.length + 2;
+  const offset = (page - 1) * limit;
+  const [usersResult, countResult] = await Promise.all([
+    pool.query(
+      `SELECT ${publicColumns} FROM users ${whereClause}
+       ORDER BY id LIMIT $${limitPosition} OFFSET $${offsetPosition}`,
+      [...values, limit, offset],
+    ),
+    pool.query(`SELECT count(*)::integer AS total FROM users ${whereClause}`, values),
+  ]);
+
+  const total = countResult.rows[0].total;
+  return {
+    users: usersResult.rows,
+    pagination: {
+      page,
+      limit,
+      total,
+      total_pages: Math.max(1, Math.ceil(total / limit)),
+    },
+  };
 };
 
 const setActiveStatus = async (id, isActive) => {

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut, Menu, X } from "lucide-react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "../components/ui/index.js";
+import BrandWordmark from "../components/BrandWordmark.jsx";
 import useAuth from "../hooks/useAuth.js";
 import { getRolePath } from "../routes/rolePaths.js";
 import { notifySuccess } from "../utils/toast.js";
@@ -9,19 +10,28 @@ import ThemeToggle from "../components/ui/ThemeToggle.jsx";
 
 const baseUrl = import.meta.env.BASE_URL;
 const publicLinks = [
-  { label: "Home", href: baseUrl },
-  { label: "Features", href: `${baseUrl}#features` },
-  { label: "How it works", href: `${baseUrl}#how-it-works` },
-  { label: "About", href: `${baseUrl}#about` },
+  { label: "Home", href: baseUrl, section: "home" },
+  { label: "Features", href: `${baseUrl}#features`, section: "features" },
+  { label: "How it works", href: `${baseUrl}#how-it-works`, section: "how-it-works" },
+  { label: "About", href: `${baseUrl}#about`, section: "about" },
 ];
 
 function PublicLayout() {
   const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [hashSection, setHashSection] = useState(() => window.location.hash.slice(1));
   const profileRef = useRef(null);
   const displayName = user?.name || user?.email?.split("@")[0] || "Account";
+  const activeSection = location.pathname === "/" ? hashSection || "home" : null;
+
+  useEffect(() => {
+    const updateHashSection = () => setHashSection(window.location.hash.slice(1));
+    window.addEventListener("hashchange", updateHashSection);
+    return () => window.removeEventListener("hashchange", updateHashSection);
+  }, []);
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {
@@ -45,11 +55,17 @@ function PublicLayout() {
         <nav className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8" aria-label="Public navigation">
           <Link to="/" className="flex shrink-0 items-center gap-3" onClick={() => setMobileOpen(false)}>
             <img src={`${import.meta.env.BASE_URL}studysync-logo.png`} alt="" className="size-10 rounded-xl object-cover shadow-sm shadow-indigo-600/20" />
-            <span className="text-base font-extrabold tracking-tight text-slate-950">StudySync</span>
+            <BrandWordmark className="text-base" />
           </Link>
 
           <div className="hidden items-center gap-7 md:flex">
-            {publicLinks.map((link) => <a key={link.label} href={link.href} className="text-sm font-medium text-slate-500 transition hover:text-indigo-700">{link.label}</a>)}
+            {publicLinks.map((link) => {
+              const isActive = activeSection === link.section;
+              return <a key={link.label} href={link.href} aria-current={isActive ? "location" : undefined} className={`group relative inline-flex h-10 items-center text-sm font-medium transition ${isActive ? "text-indigo-700" : "text-slate-500 hover:text-indigo-700"}`}>
+                {link.label}
+                <span aria-hidden="true" className={`nav-active-indicator absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-full bg-indigo-600 ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100"}`} />
+              </a>;
+            })}
           </div>
 
           <div className="hidden items-center gap-2 md:flex">
@@ -82,7 +98,10 @@ function PublicLayout() {
         {mobileOpen && (
           <div className="border-t border-slate-100 bg-white px-4 pb-5 pt-3 shadow-lg md:hidden">
             <nav className="flex flex-col" aria-label="Mobile navigation">
-              {publicLinks.map((link) => <a key={link.label} href={link.href} onClick={() => setMobileOpen(false)} className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-indigo-700">{link.label}</a>)}
+              {publicLinks.map((link) => {
+                const isActive = activeSection === link.section;
+                return <a key={link.label} href={link.href} onClick={() => setMobileOpen(false)} aria-current={isActive ? "location" : undefined} className={`rounded-xl border-l-2 px-3 py-3 text-sm font-semibold transition ${isActive ? "border-indigo-600 bg-indigo-50 text-indigo-800" : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-indigo-700"}`}>{link.label}</a>;
+              })}
             </nav>
             {user ? (
               <div className="mt-3 border-t border-slate-100 pt-3">

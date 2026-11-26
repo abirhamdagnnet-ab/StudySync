@@ -4,8 +4,11 @@ const classColumns = "id, name, subject_id, teacher_id, is_active, created_at, u
 
 const listForTeacher = async (teacherId, isAdmin) => {
   const { rows } = await pool.query(
-    `SELECT ${classColumns} FROM classes
+    `SELECT ${classColumns}, count(class_students.student_id)::integer AS student_count
+     FROM classes
+     LEFT JOIN class_students ON class_students.class_id = classes.id
      WHERE ($1::boolean OR teacher_id = $2)
+     GROUP BY classes.id
      ORDER BY id`,
     [isAdmin, teacherId],
   );
