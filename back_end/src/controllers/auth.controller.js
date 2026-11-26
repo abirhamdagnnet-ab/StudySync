@@ -17,4 +17,14 @@ const me = asyncHandler(async (request, response) => {
   response.status(200).json({ success: true, data: { user } });
 });
 
-export { register, login, me };
+const verifyStudentEmail = asyncHandler(async (request, response) => {
+  const result = await authService.verifyStudentEmail(request.body.token);
+  response.status(200).json({ success: true, data: result });
+});
+
+const changePassword = asyncHandler(async (request, response) => {
+  const result = await authService.changePassword(request.user.id, request.body);
+  response.status(200).json({ success: true, data: result });
+});
+
+export { register, login, me, verifyStudentEmail, changePassword };

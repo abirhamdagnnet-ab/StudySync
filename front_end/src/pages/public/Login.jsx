@@ -7,12 +7,14 @@ import useAuth from "../../hooks/useAuth.js";
 import { getRolePath } from "../../routes/rolePaths.js";
 import { notifyPromise } from "../../utils/toast.js";
 import authErrorMessage from "../../utils/authErrorMessage.js";
+import { useLocation } from "react-router-dom";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +49,7 @@ function Login() {
   return (
     <AuthSplitLayout eyebrow="Welcome back" title="Sign in to StudySync" description="Pick up where your preparation left off.">
       <form className="space-y-5" onSubmit={submit} noValidate>
+        {location.state?.notice && <p role="status" className="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-800">{location.state.notice}</p>}
         <Input label="Email address" type="email" autoComplete="email" placeholder="you@example.com" icon={<Mail size={17} />} value={credentials.email} error={errors.email} onChange={(event) => { setCredentials({ ...credentials, email: event.target.value }); setErrors({ ...errors, email: undefined }); }} />
         <div className="relative">
           <Input label="Password" type={showPassword ? "text" : "password"} autoComplete="current-password" placeholder="Enter your password" icon={<KeyRound size={17} />} inputClassName="pr-12" value={credentials.password} error={errors.password} onChange={(event) => { setCredentials({ ...credentials, password: event.target.value }); setErrors({ ...errors, password: undefined }); }} />

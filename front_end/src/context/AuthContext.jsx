@@ -52,7 +52,7 @@ function AuthProvider({ children }) {
   };
 
   const login = async (credentials) => establishSession(await authApi.login(credentials));
-  const register = async (credentials) => establishSession(await authApi.register(credentials));
+  const register = async (credentials) => authApi.register(credentials);
 
   const logout = () => {
     for (const key of Object.keys(window.localStorage)) {

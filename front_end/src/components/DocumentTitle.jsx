@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 const titles = [
-  [/^\/$/, "Home"], [/^\/login\/?$/, "Log in"], [/^\/register\/?$/, "Create account"],
+  [/^\/$/, "Home"], [/^\/login\/?$/, "Log in"], [/^\/register\/?$/, "Create account"], [/^\/activate-teacher\/?$/, "Activate teacher account"],
   [/^\/student\/?$/, "Student dashboard"], [/^\/student\/quiz\/?$/, "Quiz"], [/^\/student\/learning\/?$/, "My learning"],
   [/^\/student\/progress\/?$/, "Progress"], [/^\/student\/weak-topics\/?$/, "Weak topics"],
   [/^\/student\/ai\/?$/, "AI study"], [/^\/student\/assistant\/?$/, "Study assistant"],

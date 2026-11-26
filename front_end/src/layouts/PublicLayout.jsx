@@ -22,16 +22,9 @@ function PublicLayout() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [hashSection, setHashSection] = useState(() => window.location.hash.slice(1));
   const profileRef = useRef(null);
   const displayName = user?.name || user?.email?.split("@")[0] || "Account";
-  const activeSection = location.pathname === "/" ? hashSection || "home" : null;
-
-  useEffect(() => {
-    const updateHashSection = () => setHashSection(window.location.hash.slice(1));
-    window.addEventListener("hashchange", updateHashSection);
-    return () => window.removeEventListener("hashchange", updateHashSection);
-  }, []);
+  const activeSection = location.pathname === "/" ? location.hash.slice(1) || "home" : null;
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {

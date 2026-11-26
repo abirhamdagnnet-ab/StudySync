@@ -21,4 +21,23 @@ const updateStatus = asyncHandler(async (request, response) => {
   response.status(200).json({ success: true, data: { user } });
 });
 
-export { createUser, listUsers, updateStatus, getDashboardStats };
+const listPendingStudents = asyncHandler(async (_request, response) => {
+  response.status(200).json({ success: true, data: { students: await adminService.listPendingStudents() } });
+});
+const decideStudent = asyncHandler(async (request, response) => {
+  const user = await adminService.decideStudent(request.params.id, request.body.approved);
+  response.status(200).json({ success: true, data: { user } });
+});
+const listSchoolCodes = asyncHandler(async (_request, response) => {
+  response.status(200).json({ success: true, data: { schools: await adminService.listSchoolCodes() } });
+});
+const createSchoolCode = asyncHandler(async (request, response) => {
+  const school = await adminService.createSchoolCode(request.body);
+  response.status(201).json({ success: true, data: { school } });
+});
+const updateSchoolCode = asyncHandler(async (request, response) => {
+  const school = await adminService.setSchoolCodeStatus(request.params.id, request.body.is_active);
+  response.status(200).json({ success: true, data: { school } });
+});
+
+export { createUser, listUsers, updateStatus, getDashboardStats, listPendingStudents, decideStudent, listSchoolCodes, createSchoolCode, updateSchoolCode };

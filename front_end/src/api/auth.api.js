@@ -14,5 +14,9 @@ const me = async () => {
   const response = await api.get("/auth/me");
   return response.data.data.user;
 };
+const changePassword = async (payload) => (await api.patch("/auth/password", payload, { suppressErrorToast: true })).data.data;
 
-export { register, login, me };
+const getTeacherInvitation = async (token) => (await api.post("/auth/teacher-activation/validate", { token }, { suppressErrorToast: true })).data.data.invitation;
+const activateTeacher = async (payload) => (await api.post("/auth/teacher-activation", payload, { suppressErrorToast: true })).data.data;
+
+export { register, login, me, changePassword, getTeacherInvitation, activateTeacher };

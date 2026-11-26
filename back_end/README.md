@@ -20,6 +20,8 @@ npm install
 
 Edit `.env` and set `DATABASE_URL` to a PostgreSQL database that already exists, plus a private `JWT_SECRET` of at least 32 characters. Set `CORS_ORIGIN` to the primary exact frontend origin, including scheme and port, for example `http://localhost:5173`. Add additional exact origins in the optional comma-separated `CORS_ORIGINS`. Do not use `*`.
 
+Teacher invitations are sent through Nodemailer using Mailtrap SMTP in development. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` in the backend `.env`, and set `FRONTEND_URL` to the frontend origin. The invitation link remains valid for 24 hours. Run `npm run migrate` to apply the teacher profile and activation-token migration before registering teachers. If email configuration or delivery fails, the newly created teacher record is removed. The SMTP transport is isolated in `src/config/email.js`, so a production provider can be substituted behind the existing email service later.
+
 For the student assistant, set `GEMINI_API_KEY` in `.env`; `GEMINI_MODEL` defaults to `gemini-2.5-flash`. For the first administrator, set both `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`. Never place provider secrets in frontend code.
 
 Apply schema migrations and seed learning content:
@@ -30,6 +32,8 @@ npm run seed
 ```
 
 `npm run seed` applies SQL seeds and creates the first admin if no admin exists. It does not promote an existing non-admin account. Keep the initial admin password secret and change it through your operational process after setup.
+
+To check teacher email delivery, start the frontend and API, sign in as an admin, and add a teacher from the Users page. Confirm the invitation arrives in your Mailtrap inbox, follow its link, set matching passwords of at least eight characters, and then sign in as the teacher. Reopening the activation link should report that it is expired or already used. Student self-registration remains unchanged and does not currently have a separate email verification flow.
 
 Start the API:
 
@@ -65,6 +69,12 @@ The default API address is `http://localhost:3000/api`. `GET /api/health` checks
 | `GEMINI_API_KEY` | No | Unconfigured | Google Gemini API key used by the server-side student assistant |
 | `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model name |
 | `AI_TIMEOUT_MS` | No | `30000` | AI request timeout; accepted range 1000-120000 ms |
+| `SMTP_HOST` | For teacher invitations | None | Mailtrap SMTP host; backend only |
+| `SMTP_PORT` | For teacher invitations | None | Mailtrap SMTP port, commonly `2525` |
+| `SMTP_USER` | For teacher invitations | None | Mailtrap SMTP username; backend only |
+| `SMTP_PASS` | For teacher invitations | None | Mailtrap SMTP password; backend only |
+| `SMTP_FROM` | For teacher invitations | None | Sender email address used by Nodemailer |
+| `FRONTEND_URL` | No | `http://localhost:5173` | Frontend origin used to build teacher activation links |
 | `INITIAL_ADMIN_EMAIL` | As a pair | None | Initial admin email used by seed command |
 | `INITIAL_ADMIN_PASSWORD` | As a pair | None | Initial admin password, minimum 8 characters |
 | `SIMULATION_SEED` | No | `20260928` | Deterministic simulation seed |
@@ -87,7 +97,7 @@ The default API address is `http://localhost:3000/api`. `GET /api/health` checks
 | Route group | Access |
 |---|---|
 | `/health` | Public; database status only |
-| `/auth/register`, `/auth/login` | Public; login is rate limited |
+| `/auth/register`, `/auth/login`, `/auth/teacher-activation/*` | Public; authentication and activation endpoints are rate limited |
 | `/auth/me` | Any authenticated user |
 | `/admin/*` | Admin only |
 | Subject/topic/question reads | Any authenticated user; inactive questions are hidden |
@@ -103,11 +113,11 @@ The default API address is `http://localhost:3000/api`. `GET /api/health` checks
 - [OpenAPI 3.1 specification](openapi.yaml)
 - [Database entity relationship diagram](docs/ERD.md)
 
-Protected routes use `Authorization: Bearer <token>`. Register a student through `/auth/register`; an initial administrator is created by `npm run seed` after configuring both initial-admin variables.
+Protected routes use `Authorization: Bearer <token>`. Register a student through `/auth/register`; an initial administrator is created by `npm run seed` after configuring both initial-admin variables. Admins create teacher accounts through `/admin/users` with the teacher's name and email; the teacher sets a password through their invitation link.
 
 ## What You Need to Provide
 
 1. A running PostgreSQL server and an empty project database; set its URL in `.env`.
 2. A private 32-character-or-longer `JWT_SECRET` and the frontend origin for `CORS_ORIGIN`.
 3. For initial admin provisioning, both initial-admin env values. AI features require `GEMINI_API_KEY` on the server.
-4. Run migrations and seeds, then run tests or start the server.
+4. For development teacher invitations, set the Mailtrap SMTP variables. Run migrations and seeds, then run tests or start the server.

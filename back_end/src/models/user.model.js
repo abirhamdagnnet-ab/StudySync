@@ -1,6 +1,6 @@
 import pool from "../config/db.js";
 
-const publicColumns = "id, email, role, is_active, created_at, updated_at";
+const publicColumns = "id, email, role, is_active, full_name, account_status, email_verified_at, created_at, updated_at";
 
 const findByEmail = async (email) => {
   const { rows } = await pool.query(
@@ -18,14 +18,13 @@ const findById = async (id) => {
   return rows[0] ?? null;
 };
 
-const create = async ({ email, passwordHash }) => {
-  const { rows } = await pool.query(
-    `INSERT INTO users (email, password_hash, role)
-     VALUES ($1, $2, 'student')
-     RETURNING ${publicColumns}`,
-    [email.trim().toLowerCase(), passwordHash],
-  );
-  return rows[0];
+const findByIdWithPassword = async (id) => {
+  const { rows } = await pool.query("SELECT id, password_hash FROM users WHERE id = $1", [id]);
+  return rows[0] ?? null;
+};
+
+const updatePasswordHash = async (id, passwordHash) => {
+  await pool.query("UPDATE users SET password_hash = $2, updated_at = now() WHERE id = $1", [id, passwordHash]);
 };
 
 const createManagedUser = async ({ email, passwordHash, role }) => {
@@ -48,7 +47,7 @@ const listUsers = async ({ page, limit, search, role }) => {
   }
   if (search) {
     values.push(`%${search}%`);
-    filters.push(`(email ILIKE $${values.length} OR role ILIKE $${values.length})`);
+    filters.push(`(email ILIKE $${values.length} OR role ILIKE $${values.length} OR coalesce(full_name, '') ILIKE $${values.length})`);
   }
 
   const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
@@ -78,12 +77,14 @@ const listUsers = async ({ page, limit, search, role }) => {
 
 const setActiveStatus = async (id, isActive) => {
   const { rows } = await pool.query(
-    `UPDATE users SET is_active = $2, updated_at = now()
-     WHERE id = $1
+    `UPDATE users SET is_active = $2,
+       account_status = CASE WHEN role = 'student' THEN CASE WHEN $2 THEN 'ACTIVE' ELSE 'SUSPENDED' END ELSE account_status END,
+       updated_at = now()
+     WHERE id = $1 AND (role <> 'student' OR account_status IN ('ACTIVE', 'SUSPENDED'))
      RETURNING ${publicColumns}`,
     [id, isActive],
   );
   return rows[0] ?? null;
 };
 
-export { findByEmail, findById, create, createManagedUser, listUsers, setActiveStatus };
+export { findByEmail, findById, findByIdWithPassword, updatePasswordHash, createManagedUser, listUsers, setActiveStatus };

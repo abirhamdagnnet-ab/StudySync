@@ -31,6 +31,7 @@ const roleNavigation = {
     { label: "Progress", path: "/student/progress", icon: BarChart3 },
     { label: "Weak topics", path: "/student/weak-topics", icon: CircleHelp },
     { label: "AI study assistant", path: "/student/assistant", icon: Bot },
+    { label: "Settings", path: "/student/settings", icon: Settings },
   ],
   teacher: [
     { label: "Dashboard", path: "/teacher", icon: LayoutDashboard, end: true },
@@ -38,6 +39,7 @@ const roleNavigation = {
     { label: "Questions", path: "/teacher/questions", icon: CircleHelp },
     { label: "Students", path: "/teacher/students", icon: GraduationCap },
     { label: "Class trends", path: "/teacher/trends", icon: BarChart3 },
+    { label: "Settings", path: "/teacher/settings", icon: Settings },
   ],
   admin: [
     { label: "Dashboard", path: "/admin", icon: LayoutDashboard, end: true },
@@ -63,7 +65,7 @@ function DashboardLayout() {
     [links, location.pathname],
   );
   const title = activeLink?.label ?? "Workspace";
-  const displayName = user?.name || user?.email?.split("@")[0] || "Account";
+  const displayName = user?.full_name || user?.name || user?.email?.split("@")[0] || "Account";
 
   useEffect(() => {
     const closeOnOutsideClick = (event) => {

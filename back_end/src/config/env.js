@@ -40,6 +40,12 @@ const schema = Joi.object({
   GEMINI_API_KEY: Joi.string().min(1).optional(),
   GEMINI_MODEL: Joi.string().default("gemini-2.5-flash"),
   AI_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).default(30000),
+  SMTP_HOST: Joi.string().trim().min(1).optional(),
+  SMTP_PORT: Joi.number().port().optional(),
+  SMTP_USER: Joi.string().trim().min(1).optional(),
+  SMTP_PASS: Joi.string().min(1).optional(),
+  SMTP_FROM: Joi.string().trim().email().optional(),
+  FRONTEND_URL: Joi.string().uri({ scheme: ["http", "https"] }).default("http://localhost:5173"),
 })
   .unknown(true)
   .with("INITIAL_ADMIN_EMAIL", "INITIAL_ADMIN_PASSWORD")

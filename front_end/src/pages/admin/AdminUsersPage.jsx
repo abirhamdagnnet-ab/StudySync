@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Search, UserCheck, UserRoundX } from "lucide-react";
 import { Badge, Button, Card, EmptyState, Input, Modal, Skeleton, Table } from "../../components/ui/index.js";
-import { createUser, listUsers, updateUserStatus } from "../../api/admin.api.js";
+import { createUser, listUsers, updateUserStatus, listPendingStudents, decideStudent } from "../../api/admin.api.js";
 import { notifyPromise } from "../../utils/toast.js";
 
 const pageSize = 8;
@@ -18,8 +18,24 @@ function AdminUsersPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [newUser, setNewUser] = useState({ email: "", password: "", role: "teacher" });
+  const [newUser, setNewUser] = useState({ full_name: "", email: "", password: "", role: "teacher" });
   const [formError, setFormError] = useState("");
+  const [pending, setPending] = useState([]);
+  const [decisionBusy, setDecisionBusy] = useState(null);
+  const loadPending = useCallback(() => listPendingStudents().then(setPending).catch(() => {}), []);
+  useEffect(() => { loadPending(); }, [loadPending]);
+  const handleDecision = async (student, approved) => {
+    setDecisionBusy(student.id);
+    try {
+      await notifyPromise(decideStudent(student.id, approved), {
+        loading: approved ? "Approving student..." : "Rejecting registration...",
+        success: approved ? "Student approved and notified." : "Registration rejected and student notified.",
+        error: (error) => backendMessage(error, "Could not update registration"),
+      });
+      await loadPending();
+    } catch { /* toast reports the failure */ }
+    finally { setDecisionBusy(null); }
+  };
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
@@ -59,19 +75,26 @@ function AdminUsersPage() {
   const submitNewUser = async (event) => {
     event.preventDefault();
     setFormError("");
-    if (newUser.password.length < 8) {
+    if (newUser.role === "teacher" && newUser.full_name.trim().length < 2) {
+      setFormError("Enter the teacher's full name.");
+      return;
+    }
+    if (newUser.role === "admin" && newUser.password.length < 8) {
       setFormError("Password must be at least 8 characters.");
       return;
     }
     setSubmitting(true);
     try {
-      await notifyPromise(createUser(newUser), {
-        loading: "Creating user...",
-        success: "User created successfully",
+      const userPayload = newUser.role === "teacher"
+        ? { full_name: newUser.full_name.trim(), email: newUser.email.trim(), role: "teacher" }
+        : { email: newUser.email.trim(), password: newUser.password, role: newUser.role };
+      await notifyPromise(createUser(userPayload), {
+        loading: newUser.role === "teacher" ? "Sending teacher invitation..." : "Creating administrator...",
+        success: newUser.role === "teacher" ? "Teacher registered and invitation email sent" : "Administrator created successfully",
         error: (error) => backendMessage(error, "Could not create user"),
       });
       setAddOpen(false);
-      setNewUser({ email: "", password: "", role: "teacher" });
+      setNewUser({ full_name: "", email: "", password: "", role: "teacher" });
       await loadUsers();
     } catch {
       // notifyPromise displays the backend error.
@@ -99,9 +122,9 @@ function AdminUsersPage() {
   };
 
   const columns = [
-    { key: "email", header: "User", render: (user) => <div><p className="font-semibold text-slate-800">{user.email}</p><p className="mt-1 text-xs text-slate-500">ID {user.id}</p></div> },
+    { key: "email", header: "User", render: (user) => <div>{user.full_name && <p className="font-semibold text-slate-800">{user.full_name}</p>}<p className={user.full_name ? "mt-1 text-sm text-slate-600" : "font-semibold text-slate-800"}>{user.email}</p><p className="mt-1 text-xs text-slate-500">ID {user.id}</p></div> },
     { key: "role", header: "Role", render: (user) => <Badge tone={user.role === "admin" ? "violet" : user.role === "teacher" ? "indigo" : "slate"} className="capitalize">{user.role}</Badge> },
-    { key: "is_active", header: "Status", render: (user) => <Badge tone={user.is_active ? "green" : "rose"}>{user.is_active ? "Active" : "Inactive"}</Badge> },
+    { key: "is_active", header: "Status", render: (user) => <Badge tone={user.account_status === "ACTIVE" ? "green" : user.account_status === "PENDING_APPROVAL" ? "amber" : "rose"}>{user.account_status || (user.is_active ? "ACTIVE" : "INACTIVE")}</Badge> },
     { key: "created_at", header: "Joined", className: "hidden md:table-cell", cellClassName: "hidden md:table-cell text-slate-500", render: (user) => new Date(user.created_at).toLocaleDateString() },
     { key: "action", header: "Action", render: (user) => <button type="button" onClick={() => setStatusTarget(user)} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${user.is_active ? "text-rose-700 hover:bg-rose-50" : "text-emerald-700 hover:bg-emerald-50"}`}><span className="sr-only">{user.is_active ? "Deactivate" : "Activate"} {user.email}</span>{user.is_active ? <UserRoundX size={16} /> : <UserCheck size={16} />}{user.is_active ? "Deactivate" : "Activate"}</button> },
   ];
@@ -112,6 +135,11 @@ function AdminUsersPage() {
         <div><p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Administration</p><h2 className="mt-2 text-2xl font-extrabold text-slate-950">Users</h2><p className="mt-2 text-sm text-slate-500">Manage teacher and administrator accounts.</p></div>
         <Button onClick={() => setAddOpen(true)}><Plus size={16} /> Add user</Button>
       </div>
+
+      <Card className="mb-6 overflow-hidden">
+        <div className="border-b border-slate-100 px-5 py-4"><h3 className="font-bold text-slate-900">Pending student registrations</h3><p className="mt-1 text-xs text-slate-500">Email verified and awaiting admin approval.</p></div>
+        {pending.length ? <div className="divide-y divide-slate-100">{pending.map((student) => <div key={student.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="font-semibold text-slate-900">{student.full_name}</p><p className="mt-1 text-sm text-slate-600">{student.email}</p><p className="mt-1 text-xs text-slate-500">Registered {new Date(student.created_at).toLocaleDateString()}</p></div><div className="flex gap-2"><Button variant="secondary" disabled={decisionBusy === student.id} onClick={() => handleDecision(student, false)}>Reject</Button><Button loading={decisionBusy === student.id} onClick={() => handleDecision(student, true)}>Approve</Button></div></div>)}</div> : <p className="px-5 py-5 text-sm text-slate-500">No registrations are waiting for review.</p>}
+      </Card>
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">
@@ -130,10 +158,11 @@ function AdminUsersPage() {
 
       <Modal open={addOpen} onClose={() => !submitting && setAddOpen(false)} title="Add a user">
         <form onSubmit={submitNewUser} className="space-y-4">
+          {newUser.role === "teacher" && <Input label="Full name" type="text" autoComplete="name" required minLength={2} maxLength={120} placeholder="Teacher's full name" value={newUser.full_name} onChange={(event) => { setNewUser({ ...newUser, full_name: event.target.value }); setFormError(""); }} error={formError} />}
           <Input label="Email address" type="email" autoComplete="email" required placeholder="teacher@example.com" value={newUser.email} onChange={(event) => setNewUser({ ...newUser, email: event.target.value })} />
-          <Input label="Temporary password" type="password" autoComplete="new-password" required minLength={8} placeholder="At least 8 characters" value={newUser.password} onChange={(event) => setNewUser({ ...newUser, password: event.target.value })} error={formError} />
-          <label className="block text-sm font-medium text-slate-700">Role<select value={newUser.role} onChange={(event) => setNewUser({ ...newUser, role: event.target.value })} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
-          <p className="text-xs text-slate-500">The password is hashed by the server and is not returned after creation.</p>
+          {newUser.role === "admin" && <Input label="Password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} placeholder="At least 8 characters" value={newUser.password} onChange={(event) => { setNewUser({ ...newUser, password: event.target.value }); setFormError(""); }} error={formError} />}
+          <label className="block text-sm font-medium text-slate-700">Role<select value={newUser.role} onChange={(event) => { setNewUser({ ...newUser, role: event.target.value }); setFormError(""); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"><option value="teacher">Teacher</option><option value="admin">Admin</option></select></label>
+          <p className="text-xs text-slate-500">{newUser.role === "teacher" ? "The teacher will receive a secure, expiring link to create their own password." : "The administrator password is hashed by the server."}</p>
           <div className="flex justify-end gap-2 pt-2"><Button variant="secondary" disabled={submitting} onClick={() => setAddOpen(false)}>Cancel</Button><Button type="submit" loading={submitting}>Create user</Button></div>
         </form>
       </Modal>
