@@ -14,7 +14,19 @@ The public home page and authenticated dashboards are rendered from live app dat
 
 ## Run the project
 
+### 1. Configure and start the backend
 
+In a terminal, from `back_end`:
+
+```powershell
+Copy-Item .env.example .env
+npm install
+npm run migrate
+npm run seed
+npm run dev
+```
+
+Set `DATABASE_URL`, `JWT_SECRET`, and any optional backend settings in `back_end/.env` before starting the API. See [back_end/README.md](back_end/README.md) for setup details.
 
 ### 2. Configure and start the frontend
 
@@ -36,12 +48,6 @@ From `front_end`:
 npm run build
 npm run preview
 ```
-
-## Publish the frontend with GitHub Pages
-
-The repository includes a GitHub Actions workflow that builds and publishes the frontend to `https://abirhamdagnnet-ab.github.io/StudySync/` whenever changes are pushed to `main`. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions** to enable the first deployment.
-
-GitHub Pages only hosts static files. The Express API and PostgreSQL database must be deployed separately for registration, login, saved study data, metrics, and the AI assistant to work online. Once the API is hosted, add a repository variable named `VITE_API_URL` with its public API URL ending in `/api`, and set the API's `CORS_ORIGIN` to `https://abirhamdagnnet-ab.github.io`. Keep `GEMINI_API_KEY`, database credentials, and JWT secrets on the backend host only.
 
 ## Frontend behavior
 

@@ -13,7 +13,16 @@ import {
 import { Link } from "react-router-dom";
 import { Card } from "../../components/ui/index.js";
 import { getPublicStats } from "../../api/public.api.js";
-
+import adminImage from "../../assetes/admin.jpg";
+import studentImage from "../../assetes/student.jpg";
+import teacherImage from "../../assetes/teachers.jpg";
+import featureQuizImage from "../../assetes/t1.jpg";
+import featureWeakTopicsImage from "../../assetes/t2.jpg";
+import featureAssistantImage from "../../assetes/t3.jpg";
+import featureAnalyticsImage from "../../assetes/t4.jpg";
+import stepChooseImage from "../../assetes/pro1.jpg";
+import stepPracticeImage from "../../assetes/pro2.jpg";
+import stepReviewImage from "../../assetes/pro3.jpg";
 
 
 const sampleFeedback = [
@@ -34,48 +43,48 @@ const features = [
     title: "Adaptive quizzes",
     description: "Practice shifts with your answers, keeping each session at the right level of challenge.",
     icon: BrainCircuit,
-    tone: "bg-indigo-50 text-indigo-700",
+    image: featureQuizImage,
   },
   {
     title: "Weak-topic detection",
     description: "Spot concepts that need more practice using recent results, not guesswork.",
     icon: Target,
-    tone: "bg-rose-50 text-rose-700",
+    image: featureWeakTopicsImage,
   },
   {
     title: "AI study assistant",
     description: "Ask focused study questions and get explanations grounded in your learning material.",
     icon: Bot,
-    tone: "bg-violet-50 text-violet-700",
+    image: featureAssistantImage,
   },
   {
     title: "Teacher analytics",
     description: "See topic-level class trends and decide where your students need support.",
     icon: BarChart3,
-    tone: "bg-emerald-50 text-emerald-700",
+    image: featureAnalyticsImage,
   },
 ];
 
 const roles = [
   {
     title: "For students",
+    image: studentImage,
     description: "Build confidence with focused practice, clear progress, and a study plan that responds to you.",
     icon: GraduationCap,
-    accent: "text-indigo-700 bg-indigo-50",
     points: ["Practice at your level", "Know what to review next", "Learn from your own notes"],
   },
   {
     title: "For teachers",
+    image: teacherImage,
     description: "Organize classes, support learners, and spot patterns before they become roadblocks.",
     icon: Users,
-    accent: "text-emerald-700 bg-emerald-50",
     points: ["Manage classes and enrollment", "Review topic accuracy", "Focus support where it matters"],
   },
   {
     title: "For administrators",
+    image: adminImage,
     description: "Keep the learning workspace organized with clear account and content management.",
     icon: ShieldCheck,
-    accent: "text-amber-700 bg-amber-50",
     points: ["Manage platform accounts", "Maintain learning content", "Oversee platform activity"],
   },
 ];
@@ -123,12 +132,16 @@ function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Built around your next step</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">Study smarter, one topic at a time.</h2><p className="mt-4 text-sm leading-6 text-slate-600">A focused toolkit for learners and the people who help them succeed.</p></div>
           <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {features.map(({ title, description, icon: Icon, tone }) => (
-              <Card key={title} className="group h-full p-5 transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-950/5">
-                <span className={`flex size-11 items-center justify-center rounded-xl ${tone}`}><Icon size={21} /></span>
-                <h3 className="mt-5 text-base font-bold text-slate-900">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
-                <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 opacity-0 transition group-hover:opacity-100">Explore <ArrowRight size={13} /></span>
+            {features.map(({ title, description, icon: Icon, image }) => (
+              <Card key={title} className="group relative isolate h-full min-h-64 overflow-hidden p-5 text-white transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-950/15">
+                <img src={image} alt="" aria-hidden="true" className="absolute inset-0 z-0 size-full object-cover object-center transition duration-500 group-hover:scale-105" />
+                <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-br from-slate-950/55 via-slate-950/35 to-indigo-950/45" />
+                <div className="relative z-20">
+                  <span className="flex size-11 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white backdrop-blur-sm"><Icon size={21} /></span>
+                  <h3 className="mt-5 text-base font-bold text-white">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-100">{description}</p>
+                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-indigo-200 opacity-0 transition group-hover:opacity-100">Explore <ArrowRight size={13} /></span>
+                </div>
               </Card>
             ))}
           </div>
@@ -139,9 +152,9 @@ function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-indigo-700">How it works</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">A simple loop. Better preparation.</h2></div>
           <div className="mt-9 grid gap-4 md:grid-cols-3">
-            <Step number="01" title="Choose a topic" description="Start with a subject or focus on a specific concept you want to strengthen." />
-            <Step number="02" title="Practice and learn" description="Answer adaptive questions and get clear feedback while the material is fresh." />
-            <Step number="03" title="Review what matters" description="Use your progress and weak-topic insights to plan your next study session." />
+            <Step number="01" title="Choose a topic" description="Start with a subject or focus on a specific concept you want to strengthen." image={stepChooseImage} />
+            <Step number="02" title="Practice and learn" description="Answer adaptive questions and get clear feedback while the material is fresh." image={stepPracticeImage} />
+            <Step number="03" title="Review what matters" description="Use your progress and weak-topic insights to plan your next study session." image={stepReviewImage} />
           </div>
         </div>
       </section>
@@ -150,14 +163,18 @@ function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="max-w-2xl"><p className="text-xs font-bold uppercase tracking-widest text-indigo-700">Made for every role</p><h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">One platform, shared progress.</h2><p className="mt-4 text-sm leading-6 text-slate-600">Give every person in the learning community the tools that fit their work.</p></div>
           <div className="mt-9 grid gap-4 lg:grid-cols-3">
-            {roles.map(({ title, description, icon: Icon, accent, points }) => (
-              <Card key={title} className="p-6 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/5">
-                <span className={`flex size-11 items-center justify-center rounded-xl ${accent}`}><Icon size={21} /></span>
-                <h3 className="mt-5 text-lg font-bold text-slate-900">{title}</h3>
-                <p className="mt-2 min-h-12 text-sm leading-6 text-slate-600">{description}</p>
-                <ul className="mt-5 space-y-3 border-t border-slate-100 pt-5">
-                  {points.map((point) => <li key={point} className="flex items-start gap-2.5 text-sm text-slate-600"><Check size={16} className="mt-0.5 shrink-0 text-emerald-600" />{point}</li>)}
-                </ul>
+            {roles.map(({ title, description, icon: Icon, image, points }) => (
+              <Card key={title} className="group relative isolate overflow-hidden p-6 text-white transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/15">
+                <img src={image} alt="" aria-hidden="true" className="absolute inset-0 z-0 size-full object-cover object-center transition duration-500 group-hover:scale-105" />
+                <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-br from-slate-950/65 via-slate-950/45 to-indigo-950/55" />
+                <div className="relative z-20">
+                  <span className="flex size-11 items-center justify-center rounded-xl border border-white/20 bg-white/15 text-white backdrop-blur-sm"><Icon size={21} /></span>
+                  <h3 className="mt-5 text-lg font-bold text-white">{title}</h3>
+                  <p className="mt-2 min-h-12 text-sm leading-6 text-slate-100">{description}</p>
+                  <ul className="mt-5 space-y-3 border-t border-white/20 pt-5">
+                    {points.map((point) => <li key={point} className="flex items-start gap-2.5 text-sm text-slate-100"><Check size={16} className="mt-0.5 shrink-0 text-emerald-300" />{point}</li>)}
+                  </ul>
+                </div>
               </Card>
             ))}
           </div>
@@ -213,8 +230,18 @@ function Home() {
   );
 }
 
-function Step({ number, title, description }) {
-  return <Card className="p-6 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/5"><span className="text-xs font-extrabold tracking-widest text-indigo-600">STEP {number}</span><h3 className="mt-4 text-lg font-bold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p></Card>;
+function Step({ number, title, description, image }) {
+  return (
+    <Card className="group relative isolate min-h-56 overflow-hidden p-6 text-white transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:shadow-slate-900/15">
+      <img src={image} alt="" aria-hidden="true" className="absolute inset-0 z-0 size-full object-cover object-center transition duration-500 group-hover:scale-105" />
+      <div aria-hidden="true" className="absolute inset-0 z-10 bg-gradient-to-br from-slate-950/50 via-slate-950/30 to-indigo-950/40" />
+      <div className="relative z-20">
+        <span className="text-xs font-extrabold tracking-widest text-indigo-200">STEP {number}</span>
+        <h3 className="mt-4 text-lg font-bold text-white">{title}</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-100">{description}</p>
+      </div>
+    </Card>
+  );
 }
 
 export default Home;
